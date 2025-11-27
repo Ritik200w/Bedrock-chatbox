@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Bedrock Chatbot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #eef2ff, #f9fafb);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      height: 80vh;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f9fafb;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #6366f1, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 18px;
+    }
+
+    .header-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .chat-container {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      background: #f3f4f6;
+    }
+
+    .message-row {
+      display: flex;
+      margin-bottom: 10px;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-row.bot {
+      justify-content: flex-start;
+    }
+
+    .message-bubble {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.4;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .message-bubble.user {
+      background: #4f46e5;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-bubble.bot {
+      background: #ffffff;
+      color: #111827;
+      border-bottom-left-radius: 4px;
+    }
+
+    .timestamp {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .input-area {
+      padding: 10px 12px;
+      border-top: 1px solid #e5e7eb;
+      background: #f9fafb;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-box {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-box input {
+      border: none;
+      outline: none;
+      flex: 1;
+      font-size: 14px;
+      background: transparent;
+    }
+
+    .send-btn {
+      border: none;
+      outline: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 14px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.1s ease;
+      box-shadow: 0 6px 15px rgba(79, 70, 229, 0.4);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .send-btn:not(:disabled):active {
+      transform: translateY(1px);
+      box-shadow: 0 3px 8px rgba(79, 70, 229, 0.4);
+    }
+
+    .typing-indicator {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #9ca3af;
+      animation: blink 1s infinite alternate;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes blink {
+      from { opacity: 0.3; transform: translateY(0); }
+      to { opacity: 1; transform: translateY(-1px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="avatar">AI</div>
+      <div class="header-text">
+        <div class="header-title">Bedrock Chatbot</div>
+        <div class="header-subtitle">Ask anything. Powered by AWS (soon 😄).</div>
+      </div>
+    </div>
+
+    <!-- Chat messages -->
+    <div id="chat" class="chat-container"></div>
+
+    <!-- Input area -->
+    <div class="input-area">
+      <div class="input-box">
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="Type your question..."
+          autocomplete="off"
+        />
+      </div>
+      <button id="sendBtn" class="send-btn">
+        <span>Send</span> ➤
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const inputEl = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    // 👉 Change this later to your backend URL
+    const API_URL = "http://localhost:8000/chat";
+
+    // Helper: add message bubble
+    function addMessage(text, sender = "bot") {
+      const row = document.createElement("div");
+      row.classList.add("message-row", sender);
+
+      const bubble = document.createElement("div");
+      bubble.classList.add("message-bubble", sender);
+      bubble.textContent = text;
+
+      row.appendChild(bubble);
+      chatEl.appendChild(row);
+
+      // Auto-scroll to bottom
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    // Helper: add typing indicator
+    function showTyping() {
+      const row = document.createElement("div");
+      row.classList.add("message-row", "bot");
+      row.id = "typing-row";
+
+      const bubble = document.createElement("div");
+      bubble.classList.add("message-bubble", "bot");
+
+      const typing = document.createElement("div");
+      typing.classList.add("typing-indicator");
+
+      for (let i = 0; i < 3; i++) {
+        const dot = document.createElement("div");
+        dot.classList.add("typing-dot");
+        typing.appendChild(dot);
+      }
+
+      bubble.appendChild(typing);
+      row.appendChild(bubble);
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    // Helper: remove typing indicator
+    function hideTyping() {
+      const row = document.getElementById("typing-row");
+      if (row) {
+        chatEl.removeChild(row);
+      }
+    }
+
+    async function sendMessage() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      // Show user message
+      addMessage(text, "user");
+      inputEl.value = "";
+
+      // Disable button while sending
+      sendBtn.disabled = true;
+      showTyping();
+
+      try {
+        // Call backend (fastapi / node / etc.)
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ message: text }),
+        });
+
+        let replyText;
+        if (!res.ok) {
+          replyText = "⚠️ Error from server (" + res.status + ").";
+        } else {
+          // Expecting JSON: { reply: "text..." }
+          const data = await res.json();
+          replyText = data.reply || "No reply field found in response.";
+        }
+        hideTyping();
+        addMessage(replyText, "bot");
+      } catch (err) {
+        hideTyping();
+        console.error(err);
+        addMessage("⚠️ Could not connect to server. Is backend running?", "bot");
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    // Events
+    sendBtn.addEventListener("click", sendMessage);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        sendMessage();
+      }
+    });
+
+    // Welcome message
+    addMessage("Hi! 👋 I am your Bedrock-style chatbot UI. Connect me to AWS backend to go live!", "bot");
+  </script>
+</body>
+</html>
